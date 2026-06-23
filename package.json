@@ -1,0 +1,18 @@
+{
+  "name": "lumenfall",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A cinematic browser action game about a living lighthouse falling through collapsing dreams.",
+  "scripts": {
+    "dev": "python -m http.server 3000",
+    "check": "node --check src/game.js"
+  },
+  "keywords": [
+    "browser-game",
+    "canvas",
+    "vercel",
+    "vanilla-js"
+  ],
+  "author": "",
+  "license": "UNLICENSED"
+}

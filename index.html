@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#071017">
+    <meta
+      name="description"
+      content="Lumenfall is a cinematic browser action game about a living lighthouse falling through collapsing dreams."
+    >
+    <title>Lumenfall</title>
+    <link rel="icon" href="assets/lumenfall-mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="game-shell" aria-label="Lumenfall browser game">
+      <canvas id="gameCanvas"></canvas>
+      <div class="scanline" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <header class="hud" id="hud" aria-live="polite">
+        <div class="identity">
+          <img src="assets/lumenfall-mark.svg" alt="" width="34" height="34">
+          <div>
+            <strong>Lumenfall</strong>
+            <span id="actLabel">Dream Gate</span>
+          </div>
+        </div>
+        <div class="meters" aria-label="Current ship status">
+          <label>
+            <span>Hull</span>
+            <i><b id="healthBar"></b></i>
+          </label>
+          <label>
+            <span>Lumen</span>
+            <i><b id="energyBar"></b></i>
+          </label>
+        </div>
+        <div class="objective">
+          <span id="objectiveText">Awaken the lighthouse.</span>
+          <strong id="scoreText">0</strong>
+        </div>
+        <button id="helpButton" class="icon-button" type="button" aria-label="Open tutorial" title="Tutorial">
+          <span aria-hidden="true">?</span>
+        </button>
+        <button id="pauseButton" class="icon-button" type="button" aria-label="Pause" title="Pause">
+          <span aria-hidden="true">II</span>
+        </button>
+      </header>
+
+      <section id="bootPanel" class="modal intro-panel" aria-labelledby="bootTitle">
+        <img src="assets/lumenfall-mark.svg" alt="" width="88" height="88">
+        <p class="kicker">A dream-action odyssey</p>
+        <h1 id="bootTitle">Lumenfall</h1>
+        <p>
+          The last lighthouse has fallen into the sleeping sea. Its lantern still thinks, still
+          remembers, and still refuses the dark.
+        </p>
+        <div class="button-row">
+          <button id="startButton" class="primary" type="button">Enter the Dream</button>
+          <button id="muteButton" class="secondary" type="button">Sound On</button>
+        </div>
+      </section>
+
+      <section id="storyPanel" class="modal narrative hidden" aria-live="assertive">
+        <p id="storyKicker" class="kicker">Act I</p>
+        <h2 id="storyTitle">The Lighthouse Wakes</h2>
+        <p id="storyBody"></p>
+        <button id="storyButton" class="primary" type="button">Continue</button>
+      </section>
+
+      <section id="tutorialPanel" class="modal tutorial hidden" aria-labelledby="tutorialTitle" aria-live="polite">
+        <p class="kicker">Lantern briefing</p>
+        <h2 id="tutorialTitle">How to Survive Lumenfall</h2>
+        <div class="tutorial-grid">
+          <article>
+            <strong>Move</strong>
+            <span>WASD or arrow keys steer the lighthouse. On mobile, use the left touch stick.</span>
+          </article>
+          <article>
+            <strong>Aim and Pulse</strong>
+            <span>Point with the mouse and hold click to fire lantern pulses. On mobile, use Pulse.</span>
+          </article>
+          <article>
+            <strong>Dash</strong>
+            <span>Press Space to surge through danger. On mobile, use Dash. Dashing spends Lumen.</span>
+          </article>
+          <article>
+            <strong>Objective</strong>
+            <span>Recover memory shards, enter the reverie gate, choose upgrades, and survive the final boss.</span>
+          </article>
+        </div>
+        <div class="stage-strip" aria-label="Game stages">
+          <span>Act I: Harbor of Glass</span>
+          <span>Act II: Glass Monsoon</span>
+          <span>Act III: Black Meridian</span>
+        </div>
+        <p class="tutorial-note">
+          The game has 3 stages. Watch the HUD for shard progress, Hull, Lumen, and your current objective.
+        </p>
+        <div class="button-row">
+          <button id="tutorialStartButton" class="primary" type="button">Start Act I</button>
+          <button id="tutorialCloseButton" class="secondary" type="button">Back</button>
+        </div>
+      </section>
+
+      <section id="choicePanel" class="modal choices hidden" aria-labelledby="choiceTitle">
+        <p class="kicker">The lantern mutates</p>
+        <h2 id="choiceTitle">Choose a resonance</h2>
+        <div id="choiceGrid" class="choice-grid"></div>
+      </section>
+
+      <section id="endingPanel" class="modal ending hidden" aria-labelledby="endingTitle">
+        <p id="endingKicker" class="kicker">Signal restored</p>
+        <h2 id="endingTitle">The Dawn Remembers You</h2>
+        <p id="endingBody"></p>
+        <div class="button-row">
+          <button id="restartButton" class="primary" type="button">Play Again</button>
+          <button id="endingMuteButton" class="secondary" type="button">Sound On</button>
+        </div>
+      </section>
+
+      <div class="mobile-controls" aria-hidden="true">
+        <div id="stick" class="stick"><span></span></div>
+        <div class="action-pad">
+          <button id="pulseButton" type="button">Pulse</button>
+          <button id="dashButton" type="button">Dash</button>
+        </div>
+      </div>
+    </main>
+    <script src="src/game.js" defer></script>
+  </body>
+</html>
