@@ -178,8 +178,28 @@
       this.ctx = null;
       this.muted = false;
       this.musicClock = 0;
-      this.noteIndex = 0;
+      this.stepIndex = 0;
       this.master = null;
+      this.delay = null;
+      this.delayFeedback = null;
+      
+      // Chords definitions
+      this.CHORDS = {
+        Dm: { root: 73.42, pad: [146.83, 174.61, 220.00], scale: [293.66, 329.63, 349.23, 392.00, 440.00, 523.25, 587.33, 659.25] },
+        Bb: { root: 58.27, pad: [116.54, 146.83, 174.61], scale: [233.08, 261.63, 293.66, 349.23, 392.00, 440.00, 466.16, 587.33] },
+        F:  { root: 87.31, pad: [130.81, 174.61, 220.00], scale: [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 523.25, 587.33] },
+        C:  { root: 65.41, pad: [130.81, 164.81, 196.00], scale: [261.63, 293.66, 329.63, 392.00, 440.00, 493.88, 523.25, 587.33] },
+        Gm: { root: 49.00, pad: [98.00,  116.54, 146.83], scale: [196.00, 220.00, 233.08, 293.66, 329.63, 349.23, 392.00, 466.16] },
+        Am: { root: 55.00, pad: [110.00, 130.81, 164.81], scale: [220.00, 246.94, 261.63, 293.66, 329.63, 392.00, 440.00, 523.25] },
+        Eb: { root: 77.78, pad: [155.56, 196.00, 233.08], scale: [311.13, 349.23, 392.00, 466.16, 523.25, 587.33, 622.25, 698.46] },
+        A:  { root: 55.00, pad: [110.00, 138.59, 164.81], scale: [220.00, 246.94, 277.18, 293.66, 329.63, 369.99, 440.00, 554.37] },
+        D:  { root: 73.42, pad: [146.83, 185.00, 220.00], scale: [293.66, 329.63, 369.99, 392.00, 440.00, 554.37, 587.33, 659.25] },
+        G:  { root: 49.00, pad: [98.00,  123.47, 146.83], scale: [196.00, 220.00, 246.94, 293.66, 329.63, 392.00, 440.00, 493.88] },
+        Bm: { root: 61.74, pad: [123.47, 146.83, 185.00], scale: [246.94, 277.18, 293.66, 329.63, 369.99, 440.00, 493.88, 587.33] }
+      };
+
+      // 32-step composition melody pattern (scale degrees)
+      this.melodyPattern = [0, 2, 4, 3, 5, 4, 2, 1, 3, 5, 7, 6, 4, 3, 5, 2, 1, 3, 2, 4, 3, 5, 6, 4, 5, 7, 6, 5, 4, 2, 1, 0];
     }
 
     unlock() {
@@ -190,6 +210,15 @@
         this.master = this.ctx.createGain();
         this.master.gain.value = 0.42;
         this.master.connect(this.ctx.destination);
+
+        // Initialize spatial delay feedback loop for ambient echoes
+        this.delay = this.ctx.createDelay(1.0);
+        this.delayFeedback = this.ctx.createGain();
+        this.delay.delayTime.value = 0.36; // 360ms delay
+        this.delayFeedback.gain.value = 0.35; // feedback volume
+        this.delay.connect(this.delayFeedback);
+        this.delayFeedback.connect(this.delay);
+        this.delay.connect(this.master);
       }
       if (this.ctx.state === "suspended") this.ctx.resume();
     }
@@ -202,7 +231,7 @@
       ui.endingMuteButton.textContent = label;
     }
 
-    tone(freq, duration = 0.12, type = "sine", gain = 0.08, bend = 1) {
+    tone(freq, duration = 0.12, type = "sine", gain = 0.08, bend = 1, useDelay = false) {
       if (!this.ctx || this.muted) return;
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -215,6 +244,9 @@
       amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
       osc.connect(amp);
       amp.connect(this.master);
+      if (useDelay && this.delay) {
+        amp.connect(this.delay);
+      }
       osc.start(now);
       osc.stop(now + duration + 0.02);
     }
@@ -262,11 +294,95 @@
       if (!this.ctx || this.muted || this.ctx.state !== "running") return;
       this.musicClock -= dt;
       if (this.musicClock > 0) return;
-      const notes = [146.83, 196, 220, 293.66, 329.63, 392, 440, 523.25];
-      const note = notes[this.noteIndex % notes.length] * (intensity > 0.65 ? 1.5 : 1);
-      this.tone(note, 0.22, "sine", 0.018 + intensity * 0.016, 1.01);
-      this.noteIndex += intensity > 0.55 ? 2 : 1;
-      this.musicClock = intensity > 0.65 ? 0.24 : 0.42;
+
+      // Select chord progression based on current mode and Act
+      let progression = ["Dm", "C"];
+      if (mode === "playing" || mode === "paused") {
+        if (game.actIndex === 0) progression = ["Dm", "Bb", "F", "C"];
+        else if (game.actIndex === 1) progression = ["Dm", "Gm", "Bb", "Am"];
+        else progression = ["Dm", "Eb", "Gm", "A"];
+      } else if (mode === "ending") {
+        progression = ["D", "G", "Bm", "A"];
+      }
+
+      const stepsPerChord = 8;
+      const totalSteps = progression.length * stepsPerChord;
+      const currentStep = this.stepIndex % totalSteps;
+      const chordIndex = Math.floor(currentStep / stepsPerChord);
+      const chordName = progression[chordIndex];
+      const chord = this.CHORDS[chordName] || this.CHORDS.Dm;
+
+      // Setup dynamic tempo and timing (speed up slightly when intense)
+      const baseTempo = (mode === "playing") ? 0.28 : 0.32;
+      const volumeModifier = (mode === "paused") ? 0.5 : 1.0;
+      this.musicClock = baseTempo - intensity * 0.08;
+
+      // 1. Bass Track: Low root note at start of bar, secondary beat in intense acts
+      if (currentStep % 8 === 0) {
+        this.tone(chord.root, 0.8, "triangle", 0.04 * volumeModifier, 0.98);
+      } else if (currentStep % 8 === 4 && (mode === "playing" && game.actIndex > 0)) {
+        this.tone(chord.root * 1.5, 0.3, "triangle", 0.02 * (1 + intensity) * volumeModifier, 0.99);
+      }
+
+      // 2. Pad Track: Soft ambient chord every 8 steps
+      if (currentStep % 8 === 0) {
+        chord.pad.forEach((freq, idx) => {
+          setTimeout(() => {
+            this.tone(freq, 1.8, "sine", 0.008 * volumeModifier, 1.0);
+          }, idx * 15);
+        });
+      }
+
+      // 3. Lead/Melody Track: Adaptive step-gating and synth waves
+      let gate = [1, 0, 0, 0, 1, 0, 0, 0];
+      let waveType = "sine";
+      let noteGain = 0.012;
+      let useDelay = true;
+      let duration = 0.3;
+
+      if (mode === "playing" || mode === "paused") {
+        if (game.actIndex === 0) {
+          gate = [1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0];
+          waveType = "sine";
+          noteGain = 0.01 + intensity * 0.008;
+          duration = 0.35;
+        } else if (game.actIndex === 1) {
+          gate = [1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0];
+          waveType = "triangle";
+          noteGain = 0.012 + intensity * 0.01;
+          duration = 0.22;
+        } else {
+          gate = [1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1];
+          waveType = intensity > 0.55 ? "sawtooth" : "triangle";
+          noteGain = 0.014 + intensity * 0.012;
+          duration = 0.18;
+        }
+      } else if (mode === "ending") {
+        gate = [1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1];
+        waveType = "sine";
+        noteGain = 0.014;
+        duration = 0.4;
+      } else {
+        gate = [1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0];
+        waveType = "sine";
+        noteGain = 0.01;
+        duration = 0.5;
+      }
+
+      const gateIndex = this.stepIndex % gate.length;
+      if (gate[gateIndex] === 1) {
+        const scaleIndex = this.melodyPattern[this.stepIndex % this.melodyPattern.length];
+        let noteFreq = chord.scale[scaleIndex % chord.scale.length];
+        
+        // High octave harmony layer under high pressure
+        if (mode === "playing" && intensity > 0.65 && (this.stepIndex % 4 === 0)) {
+          noteFreq *= 2;
+        }
+
+        this.tone(noteFreq, duration, waveType, noteGain * volumeModifier, 1.01, useDelay);
+      }
+
+      this.stepIndex += 1;
     }
   }
 
